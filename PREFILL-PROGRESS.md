@@ -157,3 +157,24 @@ grep -aE 'inject|progress total' /f/t-auto.log
   слетает при `pi update`, и решает проблему только для этого одного расширения.
 - Править `serve/server.py` Strata на «всегда слать прогресс»: чужой установленный компонент, перезаписывается
   обновлением Strata, и добавляет кадры всем остальным клиентам.
+
+## Починено (реализовано здесь, коммит `3a330bf`)
+
+`createStrataProvider` оборачивает `stream`/`streamSimple` и добавляет `return_progress: true` в payload через
+`onPayload` — до колбэка вызывающей стороны, чтобы её собственный `onPayload` видел флаг и мог вернуть свой payload.
+Опция `prefillProgress` (по умолчанию `true`, `PI_STRATA_PREFILL_PROGRESS=0` выключает).
+
+Юнит-тесты: `test/prefill.test.ts` — флаг на обеих ветках, отсутствие флага при `prefillProgress: false`,
+и что колбэк расширения получает уже размеченный payload и его возврат побеждает. 65/65 PASS, `typecheck` чисто.
+
+Живая проверка (`PI_PREFILL_DEBUG=1`, промпт ~19K токенов = 74900 символов, pi-prefill `views=...` активен):
+
+```text
+strata/strata-auto  ->  progress total=15647 cache=0 processed=8192 time_ms=12714 tracking=true
+strata/iq3_xxs      ->  progress total=15655 cache=0 processed=8192 time_ms=12741 tracking=true
+```
+
+До правки на `strata-auto` в том желоге была только строка `generation started`, без `progress total`.
+Регрессий нет: `npm run test:e2e` — 14/14 PASS. Попутно поправлен e2e-харнес: песочницы записывали
+`strata-provider.json` без `provider`, поэтому каталог регистрировался под `local` и шаги, ищущие модель под
+`strata`, падали (`assert.ok(automatic)`).

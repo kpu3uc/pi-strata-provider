@@ -24,7 +24,7 @@ const oldBase = process.env.PI_STRATA_BASE_URL;
 const endpoint = normalizeConfig({ baseUrl: process.env.STRATA_E2E_URL ?? oldBase ?? "http://127.0.0.1:8080/v1" }).baseUrl;
 process.env.PI_CODING_AGENT_DIR = agentDir;
 delete process.env.PI_STRATA_CONFIG; delete process.env.PI_STRATA_BASE_URL;
-await writeFile(join(agentDir, "strata-provider.json"), JSON.stringify({ baseUrl: endpoint }));
+await writeFile(join(agentDir, "strata-provider.json"), JSON.stringify({ provider: PROVIDER_ID, baseUrl: endpoint }));
 const report: { startedAt: string; tests: { name: string; durationMs: number }[]; model?: string; contextWindow?: number; error?: string } = { startedAt: new Date().toISOString(), tests: [] };
 const payloads: any[] = [];
 let toolCalls = 0;
@@ -233,7 +233,7 @@ try {
     await new Promise<void>(resolve => proxy!.listen(0, "127.0.0.1", resolve));
     const address = proxy.address(); assert.ok(address && typeof address === "object");
     const protectedDir = join(sandbox, "protected-agent"); await mkdir(protectedDir);
-    await writeFile(join(protectedDir, "strata-provider.json"), JSON.stringify({ baseUrl: `http://127.0.0.1:${address.port}/v1` }));
+    await writeFile(join(protectedDir, "strata-provider.json"), JSON.stringify({ provider: PROVIDER_ID, baseUrl: `http://127.0.0.1:${address.port}/v1` }));
     const failed = await create(protectedDir);
     const failure = await failed.modelRuntime.refresh({ providers: [PROVIDER_ID], force: true, allowNetwork: true });
     assert.match(failure.errors.get(PROVIDER_ID)?.message ?? "", /401.*STRATA_API_KEY/);
@@ -282,7 +282,7 @@ try {
     const pkg = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
     const cli = join(packageRoot, typeof pkg.bin === "string" ? pkg.bin : pkg.bin.pi);
     const coldDir = join(sandbox, "cold-cli-agent"); await mkdir(coldDir);
-    await writeFile(join(coldDir, "strata-provider.json"), JSON.stringify({ baseUrl: endpoint }));
+    await writeFile(join(coldDir, "strata-provider.json"), JSON.stringify({ provider: PROVIDER_ID, baseUrl: endpoint }));
     await writeFile(join(coldDir, "settings.json"), JSON.stringify({ defaultProvider: PROVIDER_ID, defaultModel: "strata-auto", defaultThinkingLevel: "off" }));
     const task = promisify(execFile)(process.execPath, [cli, "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-themes", "--no-context-files", "--no-session", "-e", root, "--no-tools", "--mode", "json", "-p", "Reply only COLD_START_OK."],
       { cwd: workspace, env: { ...process.env, PI_CODING_AGENT_DIR: coldDir }, timeout: 120000 });
@@ -300,6 +300,7 @@ try {
     const pkg = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
     const cli = join(packageRoot, typeof pkg.bin === "string" ? pkg.bin : pkg.bin.pi);
     const coldDir = join(sandbox, "unavailable-cli-agent"); await mkdir(coldDir);
+    await writeFile(join(coldDir, "strata-provider.json"), JSON.stringify({ provider: PROVIDER_ID, baseUrl: endpoint }));
     await writeFile(join(coldDir, "settings.json"), JSON.stringify({ defaultProvider: PROVIDER_ID, defaultModel: "strata-auto", defaultThinkingLevel: "off" }));
     const task = promisify(execFile)(process.execPath, [cli, "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-themes", "--no-context-files", "--no-session", "-e", root, "--no-tools", "--mode", "json", "-p", "This local-only request must fail if the local server is unavailable."],
       { cwd: workspace, env: { ...process.env, PI_CODING_AGENT_DIR: coldDir, PI_STRATA_BASE_URL: "http://127.0.0.1:1/v1" }, timeout: 120000 });
