@@ -3,7 +3,7 @@
 A tuned [Strata](https://github.com/Niko1221/Strata) provider for [Pi](https://pi.dev).
 Discover local models automatically instead of maintaining a handwritten provider catalog.
 
-[简体中文文档](README.zh-CN.md) · [MIT license](LICENSE)
+[MIT license](LICENSE)
 
 > Package and repository name: `pi-strata-provider`. The stable release line starts at **1.0.0**.
 >
@@ -17,7 +17,7 @@ This fork measures the running install instead of guessing its shape:
 
 - the catalog is read from the gateway's `/v1/models` (`context_length`, `meta.n_ctx`, `architecture.input_modalities`) and only falls back to the engine's `/props` for what the gateway does not report;
 - endpoints, ports and API keys are read from Strata's own state on disk (`AppData/Local/Strata/launch/*.json`, `~/.strata/data/native-instances/*.json`), so a protected gateway authenticates without a handwritten key;
-- the provider ID defaults to **`strata`** (see below), so an existing Strata selection in Pi keeps working;
+- the provider ID stays **`local`** by default, and `provider` / `PI_STRATA_PROVIDER` let an existing Strata selection keep the ID its Pi sessions and `models.json` entries already use;
 - thinking budgets are per level (`reasoning_budget_tokens`) and bounded by half the output ceiling, so a long plan cannot outbid the answer, and compaction reserves output ceiling **plus** thinking.
 
 The measurements behind these changes are in [FORK-PLAN.md](FORK-PLAN.md). `npm run check` covers them in unit tests; `npm run test:e2e` runs 14 live scenarios against a running Strata.
@@ -35,10 +35,10 @@ Install the fork from this repository. The `pi-strata-provider` name on npm is u
    This selects **Strata Auto (tuned)** and applies local-model compaction presets.
 4. Use Pi normally. Model metadata refreshes at startup, on opening `/model`, and through `pi update --models`.
 
-Startup discovery completes before initial model selection, including a first-ever CLI run with no cache. `--offline` / `PI_OFFLINE=1` restore the catalog without discovery network access. A fresh `strata/strata-auto` default stays local when the server is unavailable; it reports a local error instead of silently using a logged-in cloud model. Explicit model choices and resumed conversations are preserved.
+Startup discovery completes before initial model selection, including a first-ever CLI run with no cache. `--offline` / `PI_OFFLINE=1` restore the catalog without discovery network access. A fresh `local/strata-auto` default stays local when the server is unavailable; it reports a local error instead of silently using a logged-in cloud model. Explicit model choices and resumed conversations are preserved.
 
 A keyless local server works without configuration: the extension supplies `strata-local` as a placeholder.
-For a protected server, run `/login` and choose **Strata**, or use `/login strata`.
+For a protected server, run `/login` and choose **Strata**, or use `/login local`.
 
 You can also install the pinned GitHub release:
 
@@ -65,11 +65,11 @@ Verified with Pi 1.0.4, Strata 0.1.39, and a live Swift Qwen3.8 model with visio
 - Keeps model catalogs in Pi's own `models-store.json` for offline startup.
 - Retains the last successful catalog on authentication errors, network failures or malformed responses.
 - Accepts successful empty catalogs, so removed models do not remain forever.
-- Adds a stable `strata/strata-auto` virtual model, so changing the physical model ID does not require changing the default model.
+- Adds a stable `local/strata-auto` virtual model, so changing the physical model ID does not require changing the default model.
 - Preserves native Pi streaming, tools, images, usage accounting, cancellation, retries and compaction.
 - Never downloads GGUF weights, changes Strata's run configuration, or starts/stops the server.
 
-The default provider ID is **`strata`**, not the package name and not upstream's `local`: this fork keeps the ID that Pi sessions and handwritten `models.json` entries of a Strata setup already use, so switching to it does not rewrite model selections or conversation history. Set `provider` in `strata-provider.json` (or `PI_STRATA_PROVIDER`) for a different ID; the native login target follows it.
+The default provider ID is **`local`**, as before. Set `provider` in `strata-provider.json` (or `PI_STRATA_PROVIDER`) to keep an ID that Pi sessions and handwritten `models.json` entries already use - `"provider": "strata"` for example - and the native login target, the stored catalog and the automatic model follow it.
 
 ## One command menu, native authentication
 
@@ -81,15 +81,15 @@ The default provider ID is **`strata`**, not the package name and not upstream's
 | `/strata url` | Save a server URL, then reload the extension |
 | `/strata setup` | Apply the recommended local Pi setup, then reload |
 | `/strata key` | Show API key guidance without displaying credentials |
-| `/login strata` | Store the Strata key using Pi's native authentication flow |
+| `/login local` | Store the Strata key using Pi's native authentication flow |
 
 The URL menu accepts a server root or a URL ending in `/v1`. Reverse-proxy prefixes are supported.
 You do **not** need a separate custom command to manage keys. Pi already owns authentication.
 
 **Recommended setup changes**:
-- Startup selection becomes `strata/strata-auto`.
+- Startup selection becomes `local/strata-auto`.
 - The automatic model gets a `low` startup thinking level if it has no existing override.
-- Compaction token presets are written for discovered local models and `strata/strata-auto`.
+- Compaction token presets are written for discovered local models and `local/strata-auto`.
 - Other providers' presets, global thinking level, tools, theme and package list are left unchanged.
 - Explicitly disabled global compaction is respected, not silently re-enabled.
 
@@ -112,7 +112,7 @@ Client-side key precedence:
 3. optional literal `apiKey` in the extension configuration;
 4. the `strata-local` placeholder.
 
-Prefer `/login strata` or an environment variable. A literal key is supported for compatibility but is not recommended.
+Prefer `/login local` or an environment variable. A literal key is supported for compatibility but is not recommended.
 
 Example for Git Bash:
 ```sh
@@ -206,7 +206,7 @@ See [strata-provider.example.json](strata-provider.example.json).
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| provider | strata | Provider ID; changing it also changes the native login target |
+| provider | local | Provider ID; changing it also changes the native login target |
 | baseUrl | http://127.0.0.1:8080/v1 | Root or OpenAI-compatible URL |
 | backend | strata | Verified Strata behavior |
 | apiKeyEnv | STRATA_API_KEY | Environment variable used for the key |
@@ -214,7 +214,9 @@ See [strata-provider.example.json](strata-provider.example.json).
 | timeoutMs | 4000 | Per-discovery-request timeout, not the generation timeout |
 | concurrency | 4 | Concurrent model detail lookups |
 | defaultContextWindow | 32768 | Conservative fallback when context metadata is missing |
-| defaultMaxTokens | 16384 | Client-side output safety cap |
+| defaultMaxTokens | 32768 | Client-side output safety cap |
+| readLocalState | true | Read endpoints, engine ports and keys from Strata's own state on disk (`PI_STRATA_LOCAL_STATE=0` to disable) |
+| capabilityProbe | true | Ask a model once when neither endpoint says whether it thinks (`PI_STRATA_CAPABILITY_PROBE=0` to disable) |
 | defaults | {} | Optional overrides applied to every model |
 | modelOverrides | {} | Exact model-ID overrides |
 
@@ -265,16 +267,16 @@ pi remove git:github.com/Lxxyx/pi-strata-provder@v0.1.1
 pi install npm:pi-strata-provider
 ```
 
-The provider ID defaults to `strata` in this fork (upstream used `local`), the automatic model remains `strata/strata-auto`, and the optional configuration remains `strata-provider.json`.
+The provider ID defaults to `local` and the automatic model to `local/strata-auto`; both follow the configured provider ID. The optional configuration file remains `strata-provider.json`.
 The correctly spelled npm package is `pi-strata-provider`.
 
 ## Migrating a handwritten local provider
 
-Remove the old `providers.strata` block from `models.json` after backing it up.
+Remove the old `providers.local` block from `models.json` after backing it up.
 Pi applies `models.json` above native providers: a stale hand-written block can override refreshed context, compatibility and authentication settings.
 
 The extension intentionally does not delete user configuration on installation.
-Run the recommended setup once, or select `strata/strata-auto` and save it as the default with `Ctrl+S`.
+Run the recommended setup once, or select `local/strata-auto` and save it as the default with `Ctrl+S`.
 
 No prompts, histories, keys, server model paths or full chat templates are included in persisted model metadata.
 

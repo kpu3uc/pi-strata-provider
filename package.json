@@ -10,14 +10,15 @@
   "homepage": "https://github.com/kpu3uc/pi-strata-provider#readme",
   "bugs": { "url": "https://github.com/kpu3uc/pi-strata-provider/issues" },
   "keywords": ["pi-package", "local-models", "llama.cpp", "ollama", "openai-compatible"],
-  "files": ["index.ts", "src", "README.md", "README.zh-CN.md", "VALIDATION.md", "CHANGELOG.md", "LICENSE", "strata-provider.example.json"],
+  "files": ["index.ts", "src", "README.md", "VALIDATION.md", "CHANGELOG.md", "LICENSE", "strata-provider.example.json"],
   "pi": { "extensions": ["./index.ts"] },
   "engines": { "node": ">=22.18.0" },
   "scripts": {
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node --experimental-strip-types test/e2e.ts",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "link:pi": "node scripts/link-pi.mjs"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": ">=1.0.4",

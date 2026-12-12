@@ -7,6 +7,8 @@ import { localStrataState, type LocalStrataState } from "./native.ts";
 export interface ProviderStatus {
   backend: string;
   models: number;
+  /** The catalog this provider published, for limits and diagnostics before Pi resolves a physical model. */
+  catalog: readonly LocalModel[];
   source: "empty" | "cache" | "live";
   checkedAt?: number;
   authenticationRequired?: boolean;
@@ -17,7 +19,7 @@ export interface ProviderStatus {
 export function createStrataProvider(config: Config, dependencies: { fetcher?: Fetcher; streams?: ProviderStreams; localState?: LocalStrataState } = {}) {
   const streams = dependencies.streams ?? openAICompletionsApi();
   let models: readonly LocalModel[] = [];
-  const status: ProviderStatus = { backend: config.backend, models: 0, source: "empty", warnings: [] };
+  const status: ProviderStatus = { backend: config.backend, models: 0, catalog: [], source: "empty", warnings: [] };
   // Strata writes the key of its own gateway into its launch profiles: use it instead of guessing.
   let local: Promise<LocalStrataState | undefined> | undefined;
   const readLocal = (): Promise<LocalStrataState | undefined> => {
@@ -59,7 +61,7 @@ export function createStrataProvider(config: Config, dependencies: { fetcher?: F
         ).map(model => applyOverrides(model, config.defaults, config.modelOverrides[model.id] ?? {}));
         if (!(await context.publish({ update: () => {
           models = restored;
-          Object.assign(status, { source: "cache", models: models.length, checkedAt: context.stored?.checkedAt });
+          Object.assign(status, { source: "cache", models: models.length, catalog: models, checkedAt: context.stored?.checkedAt });
         } }))) return;
       }
       if (!context.allowNetwork || context.signal.aborted) return;
@@ -74,7 +76,7 @@ export function createStrataProvider(config: Config, dependencies: { fetcher?: F
         const update = () => {
           models = result.models;
           Object.assign(status, {
-            backend: result.backend, models: models.length, source: "live", checkedAt,
+            backend: result.backend, models: models.length, catalog: models, source: "live", checkedAt,
             authenticationRequired: result.authenticationRequired, warnings: result.warnings, lastError: undefined,
           });
         };

@@ -12,12 +12,17 @@ export async function registerStrataExtension(pi: ExtensionAPI, bootstrap = boot
   try { await bootstrap(provider, config); }
   catch { status.lastError = "Could not initialize the Strata catalog. Check the local configuration and model cache."; }
   pi.registerProvider(provider);
+  // Pi shows these limits until a physical model answers. Reporting the widest catalog entry instead of "unknown"
+  // keeps `--list-models` and the model picker honest about what the automatic route can actually spend.
+  const widest = (key: "contextWindow" | "maxTokens") => status.catalog.reduce((max, model) => Math.max(max, model[key] ?? 0), 0);
   pi.registerVirtualModel({
     provider: config.provider,
     id: AUTO_MODEL_ID,
     name: "Strata Auto (tuned)",
     thinkingLevels: ["off", "minimal", "low", "medium", "high", "xhigh", "max"],
     input: ["text", "image"],
+    contextWindow: widest("contextWindow") || undefined,
+    maxTokens: widest("maxTokens") || undefined,
     route(request, ctx) {
       const models = ctx.modelRegistry.getAvailable().filter((model): model is LocalModel =>
         model.provider === config.provider && model.id !== AUTO_MODEL_ID && model.api === "openai-completions");

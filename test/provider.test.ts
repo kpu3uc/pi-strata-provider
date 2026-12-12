@@ -34,6 +34,7 @@ test("keeps the last successful catalog on a failed refresh", async () => {
   await provider.refreshModels!(context({ stored: { models: [model], checkedAt: 1 } }));
   await assert.rejects(provider.refreshModels!(context({ allowNetwork: true })), /HTTP 401/);
   assert.equal(provider.getModels()[0].id, model.id);
+  assert.equal(status.catalog[0].id, model.id, "the status reports the catalog it restored");
   assert.match(status.lastError!, /STRATA_API_KEY/);
 });
 
