@@ -19,6 +19,8 @@ export interface Config {
   readLocalState: boolean;
   /** Ask a model once whether it thinks, when neither server published properties. */
   capabilityProbe: boolean;
+  /** Ask Strata for prompt-progress frames, so prefill progress bars have something to draw. */
+  prefillProgress: boolean;
   defaults: ModelOverride;
   modelOverrides: Record<string, ModelOverride>;
 }
@@ -35,6 +37,7 @@ export const DEFAULT_CONFIG: Config = {
   defaultMaxTokens: 32768,
   readLocalState: true,
   capabilityProbe: true,
+  prefillProgress: true,
   defaults: {},
   modelOverrides: {},
 };
@@ -72,7 +75,7 @@ export function normalizeConfig(raw: unknown): Config {
     throw new Error("Invalid API key environment variable name.");
   }
   if (config.apiKey !== undefined && typeof config.apiKey !== "string") throw new Error("API key must be a string.");
-  for (const key of ["readLocalState", "capabilityProbe"] as const) {
+  for (const key of ["readLocalState", "capabilityProbe", "prefillProgress"] as const) {
     if (typeof config[key] !== "boolean") throw new Error(`Option must be a boolean: ${key}`);
   }
   if (!record(config.defaults) || !record(config.modelOverrides)) throw new Error("Defaults and model overrides must be objects.");
@@ -120,7 +123,7 @@ export async function loadConfig(): Promise<Config> {
   // session defaults, stored catalog) agrees on it.
   if (process.env.PI_STRATA_PROVIDER) overrides.provider = process.env.PI_STRATA_PROVIDER;
   if (process.env.PI_STRATA_BASE_URL) overrides.baseUrl = process.env.PI_STRATA_BASE_URL;
-  for (const [name, option] of [["PI_STRATA_LOCAL_STATE", "readLocalState"], ["PI_STRATA_CAPABILITY_PROBE", "capabilityProbe"]] as const) {
+  for (const [name, option] of [["PI_STRATA_LOCAL_STATE", "readLocalState"], ["PI_STRATA_CAPABILITY_PROBE", "capabilityProbe"], ["PI_STRATA_PREFILL_PROGRESS", "prefillProgress"]] as const) {
     const value = process.env[name];
     if (value !== undefined && value !== "") overrides[option] = !/^(0|false|off|no)$/i.test(value);
   }

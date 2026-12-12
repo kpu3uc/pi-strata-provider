@@ -217,6 +217,7 @@ See [strata-provider.example.json](strata-provider.example.json).
 | defaultMaxTokens | 32768 | Client-side output safety cap |
 | readLocalState | true | Read endpoints, engine ports and keys from Strata's own state on disk (`PI_STRATA_LOCAL_STATE=0` to disable) |
 | capabilityProbe | true | Ask a model once when neither endpoint says whether it thinks (`PI_STRATA_CAPABILITY_PROBE=0` to disable) |
+| prefillProgress | true | Add `return_progress: true` to every request so Strata sends `prompt_progress` frames (`PI_STRATA_PREFILL_PROGRESS=0` to disable) |
 | defaults | {} | Optional overrides applied to every model |
 | modelOverrides | {} | Exact model-ID overrides |
 

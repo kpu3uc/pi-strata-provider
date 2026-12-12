@@ -7,6 +7,7 @@
 - Keep the provider ID at `local` and make it configurable through `provider` / `PI_STRATA_PROVIDER`, with `PI_STRATA_LOCAL_STATE` and `PI_STRATA_CAPABILITY_PROBE` switches for the new discovery sources. The native login target, stored catalog and automatic model follow the configured ID.
 - Raise `defaultMaxTokens` from 16384 to 32768, bound per-level `reasoning_budget_tokens` by half the output ceiling (`off` sends an explicit 0 to switch off a server-configured budget) and reserve the output ceiling plus thinking in compaction presets.
 - Point repository metadata and installation instructions at this fork; the npm package name still belongs to upstream.
+- Add `return_progress: true` to Strata requests so prompt-progress consumers (pi-prefill) receive `prompt_progress` frames even when the selection was the virtual `strata-auto`: those extensions gate on the API of the model they were given, and a virtual selection reports `pi-virtual`, so their flag never reached the physical request.
 - Report the catalog in the provider status and give `strata-auto` the widest context and output limits it can route to, instead of listing them as unknown.
 - Add `npm run link:pi`, which relinks the peer packages to the newest Pi release after Pi updates itself.
 - Grow the offline suite to 62 tests, including the measured 0.1.63 endpoints and capability shapes.

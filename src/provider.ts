@@ -1,4 +1,4 @@
-import type { Provider, ProviderStreams, RefreshModelsContext } from "@earendil-works/pi-ai";
+import type { Api, Provider, ProviderStreams, RefreshModelsContext, SimpleStreamOptions, StreamOptions } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/compat";
 import type { Config, LocalModel } from "./config.ts";
 import { applyOverrides, discover, type Fetcher } from "./discovery.ts";
@@ -16,8 +16,32 @@ export interface ProviderStatus {
   lastError?: string;
 }
 
+// Strata emits `prompt_progress` frames only for a request that asks for them, and a progress-bar extension can
+// only ask when it recognizes the API of the model it was given - which a virtual model selection never is.
+// Asking here means the flag travels with the physical request that routing produced, whatever was selected.
+function withPrefillProgress(streams: ProviderStreams, enabled: boolean): ProviderStreams {
+  if (!enabled) return streams;
+  const ask = <T extends StreamOptions | SimpleStreamOptions>(options: T | undefined): T => {
+    const inner = options?.onPayload;
+    return {
+      ...options,
+      onPayload: async (payload: unknown, model: unknown) => {
+        const flagged = payload && typeof payload === "object" && !Array.isArray(payload)
+          ? { ...(payload as Record<string, unknown>), return_progress: true }
+          : payload;
+        return (await inner?.(flagged, model as never)) ?? flagged;
+      },
+    } as T;
+  };
+  return {
+    ...streams,
+    stream: (model, context, options) => streams.stream(model, context, ask(options as StreamOptions)),
+    streamSimple: (model, context, options) => streams.streamSimple(model, context, ask(options as SimpleStreamOptions)),
+  };
+}
+
 export function createStrataProvider(config: Config, dependencies: { fetcher?: Fetcher; streams?: ProviderStreams; localState?: LocalStrataState } = {}) {
-  const streams = dependencies.streams ?? openAICompletionsApi();
+  const streams = withPrefillProgress(dependencies.streams ?? openAICompletionsApi(), config.prefillProgress);
   let models: readonly LocalModel[] = [];
   const status: ProviderStatus = { backend: config.backend, models: 0, catalog: [], source: "empty", warnings: [] };
   // Strata writes the key of its own gateway into its launch profiles: use it instead of guessing.
