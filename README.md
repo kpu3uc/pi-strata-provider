@@ -5,9 +5,11 @@ Discover local models automatically instead of maintaining a handwritten provide
 
 [MIT license](LICENSE)
 
-> Package and repository name: `pi-strata-provider`. The stable release line starts at **1.0.0**.
+> Repository: `kpu3uc/pi-strata-provider`. Install with Pi's Git source.
 >
-> [Fork repository](https://github.com/kpu3uc/pi-strata-provider) · [Releases](https://github.com/kpu3uc/pi-strata-provider/releases) · [Upstream npm package](https://www.npmjs.com/package/pi-strata-provider)
+> [Repository](https://github.com/kpu3uc/pi-strata-provider) · [Releases](https://github.com/kpu3uc/pi-strata-provider/releases)
+>
+> Install from this repository only. The name `pi-strata-provider` on npm belongs to the original project and its package does not contain the fixes described below.
 
 ## This fork: works with Strata 0.1.63 on Windows
 
@@ -40,16 +42,10 @@ Startup discovery completes before initial model selection, including a first-ev
 A keyless local server works without configuration: the extension supplies `strata-local` as a placeholder.
 For a protected server, run `/login` and choose **Strata**, or use `/login local`.
 
-You can also install the pinned GitHub release:
+To update an existing installation of this fork:
 
 ```sh
-pi install git:github.com/kpu3uc/pi-strata-provider
-```
-
-If your npm registry mirror has not synced this new package yet, use the official registry:
-
-```sh
-npm_config_registry=https://registry.npmjs.org/ pi install npm:pi-strata-provider
+pi update --extensions
 ```
 
 Requires Pi / Pi AI **1.0.4 or newer** and Node **22.18 or newer**.
@@ -251,25 +247,19 @@ llama.cpp mode inspects explicit template effort whitelists and uses configurabl
 Sleeping llama.cpp models are not woken just to inspect a template.
 Strata aliases and idle-unloaded models remain usable, since Strata's metadata endpoints do not load them.
 
-## Upgrading an initial installation
+## Moving from another installation
 
-The stable version line starts at `1.0.0`; published `0.x` versions remain historical releases.
-To pin the stable package:
+Install this fork from its repository. The npm name `pi-strata-provider` belongs to the original project, so `pi install npm:pi-strata-provider` installs a package **without** these fixes - do not use it for this fork.
 
-```sh
-pi install npm:pi-strata-provider@1.0.0
-```
-
-If `pi list` still shows an old Git installation, remove that **exact source** before installing the npm package. Do not keep both sources enabled: they register the same provider and command. The early Git source used a misspelled repository name; removing that source does not remove your Strata configuration, native credentials or model history.
+If `pi list` shows an older source of this provider, remove that **exact source** before installing this one. Do not keep both enabled: they register the same provider and command. The early Git source used a misspelled repository name; removing that source does not remove your Strata configuration, native credentials or model history.
 For the original `v0.1.1` source:
 
 ```sh
 pi remove git:github.com/Lxxyx/pi-strata-provder@v0.1.1
-pi install npm:pi-strata-provider
+pi install git:github.com/kpu3uc/pi-strata-provider
 ```
 
 The provider ID defaults to `local` and the automatic model to `local/strata-auto`; both follow the configured provider ID. The optional configuration file remains `strata-provider.json`.
-The correctly spelled npm package is `pi-strata-provider`.
 
 ## Migrating a handwritten local provider
 
@@ -316,21 +306,6 @@ node -e "const fs=require('fs');const r='C:/Users/<you>/.pi/agent/install/releas
 `npm run test:e2e` then talks to the Strata this machine is running, so start it first (the suite never starts or reconfigures it).
 
 See [VALIDATION.md](VALIDATION.md) for the release acceptance record.
-
-## Publishing
-
-Package metadata targets the public official npm registry; no registry token belongs in this repository.
-For the first stable release:
-
-```sh
-npm run check
-npm pack
-npm publish pi-strata-provider-1.0.0.tgz --registry=https://registry.npmjs.org/ --access=public --tag=latest
-npm view pi-strata-provider@1.0.0 version dist.integrity --registry=https://registry.npmjs.org/
-```
-
-A successful browser authentication screen alone is not proof of publication: verify the final publish output and registry metadata. npm may require a fresh two-factor challenge or a compliant publishing credential. Disabling account two-factor authentication does not remove npm publishing requirements.
-Published versions and public Git tags are immutable; documentation-only updates can be made on `main` without republishing the same npm version.
 
 ## Upstream references
 

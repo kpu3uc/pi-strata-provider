@@ -4,7 +4,6 @@
   "description": "Strata provider for pi with automatic local model discovery and metadata refresh",
   "type": "module",
   "license": "MIT",
-  "publishConfig": { "registry": "https://registry.npmjs.org/", "access": "public" },
   "author": "Lxxyx",
   "repository": { "type": "git", "url": "git+https://github.com/kpu3uc/pi-strata-provider.git" },
   "homepage": "https://github.com/kpu3uc/pi-strata-provider#readme",
